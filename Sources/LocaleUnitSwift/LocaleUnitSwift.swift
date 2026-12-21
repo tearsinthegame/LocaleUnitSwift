@@ -1,7 +1,11 @@
 // LocaleUnitSwift
 // Developed by tearsinthegame
 
+#if os(iOS)
+@_weakLinked import Foundation
+#else
 import Foundation
+#endif
 
 public class LocaleUnitSwift {
     public init() {
@@ -121,7 +125,7 @@ public class LocaleUnitSwift {
         if dimensionType == UnitPressure.self {
             if #available(iOS 16.0, macOS 13.0, *) {
                 if usage != nil {
-                    if #available(macOS 14, *) {
+                    if #available(iOS 17, macOS 14, *) {
                         return UnitPressure(forLocale: locale, usage: usage! as! MeasurementFormatUnitUsage<UnitPressure>)
                     }
                 }
@@ -133,7 +137,7 @@ public class LocaleUnitSwift {
         if dimensionType == UnitSpeed.self {
             if #available(iOS 16.0, macOS 13.0, *) {
                 if usage != nil {
-                    if #available(macOS 14, *) {
+                    if #available(iOS 17, macOS 14, *) {
                         return UnitSpeed(forLocale: locale, usage: usage! as! MeasurementFormatUnitUsage<UnitSpeed>)
                     }
                 }
