@@ -8,8 +8,26 @@ import Foundation
 #endif
 
 public class LocaleUnitSwift {
+    private let defaultLocale: Locale?
+    private let defaultUsage: Any?
+
     public init() {
-        
+        defaultLocale = nil
+        defaultUsage = nil
+    }
+
+    public init(locale: Locale?) {
+        defaultLocale = locale
+        defaultUsage = nil
+    }
+
+    public init<U: Dimension>(usage: MeasurementFormatUnitUsage<U>?, locale: Locale? = nil) {
+        defaultLocale = locale
+        defaultUsage = usage
+    }
+
+    private var lookupLocale: Locale {
+        defaultLocale ?? .current
     }
     
     /// Return the locale-preferred Unit for the given Dimension subclass type.
@@ -125,7 +143,7 @@ public class LocaleUnitSwift {
         if dimensionType == UnitPressure.self {
             if #available(iOS 16.0, macOS 13.0, *) {
                 if usage != nil {
-                    if #available(iOS 17, macOS 14, *) {
+                    if #available(iOS 17, macOS 14, tvOS 17, *) {
                         return UnitPressure(forLocale: locale, usage: usage! as! MeasurementFormatUnitUsage<UnitPressure>)
                     }
                 }
@@ -137,7 +155,7 @@ public class LocaleUnitSwift {
         if dimensionType == UnitSpeed.self {
             if #available(iOS 16.0, macOS 13.0, *) {
                 if usage != nil {
-                    if #available(iOS 17, macOS 14, *) {
+                    if #available(iOS 17, macOS 14, tvOS 17, *) {
                         return UnitSpeed(forLocale: locale, usage: usage! as! MeasurementFormatUnitUsage<UnitSpeed>)
                     }
                 }
@@ -173,28 +191,52 @@ public class LocaleUnitSwift {
         return Unit(symbol: "")
     }
     
+    public func unit<U: Dimension>(for dimensionType: U.Type, locale: Locale? = nil) -> Unit {
+        unit(for: dimensionType, locale: locale ?? lookupLocale, usage: defaultUsage as? MeasurementFormatUnitUsage<U>)
+    }
+
+    public func unit<U: Dimension>(for dimensionType: U.Type, usage: MeasurementFormatUnitUsage<U>?) -> Unit {
+        unit(for: dimensionType, locale: lookupLocale, usage: usage)
+    }
+
     /// Returns the user-specific Unit, if locale is not specified
     /// Usage might not be available for every predefined Unit, check the Apple documentation for MeasurementFormatUnitUsage
-    public func unit<U: Dimension>(for dimensionType: U.Type, locale: Locale = .current, usage: MeasurementFormatUnitUsage<U>? = nil) -> Unit {
+    public func unit<U: Dimension>(for dimensionType: U.Type, locale: Locale, usage: MeasurementFormatUnitUsage<U>?) -> Unit {
         if usage != nil {
             return getUnit(for: dimensionType, locale: locale, usage: usage!)
         }
         return getUnit(for: dimensionType, locale: locale)
     }
     
+    public func symbol<U: Dimension>(for dimensionType: U.Type, locale: Locale? = nil) -> String {
+        symbol(for: dimensionType, locale: locale ?? lookupLocale, usage: defaultUsage as? MeasurementFormatUnitUsage<U>)
+    }
+
+    public func symbol<U: Dimension>(for dimensionType: U.Type, usage: MeasurementFormatUnitUsage<U>?) -> String {
+        symbol(for: dimensionType, locale: lookupLocale, usage: usage)
+    }
+
     /// Returns the user-specific Unit symbol as String, if locale is not specified
     /// Usage might not be available for every predefined Unit, check the Apple documentation for MeasurementFormatUnitUsage
-    public func symbol<U: Dimension>(for dimensionType: U.Type, locale: Locale = .current, usage: MeasurementFormatUnitUsage<U>? = nil) -> String {
+    public func symbol<U: Dimension>(for dimensionType: U.Type, locale: Locale, usage: MeasurementFormatUnitUsage<U>?) -> String {
         if usage != nil {
             return getUnit(for: U.self as Dimension.Type, locale: locale, usage: usage!).symbol
         }
         return getUnit(for: U.self as Dimension.Type, locale: locale).symbol
     }
     
+    public func convertedToLocaleValue<U: Dimension>(_ measurement: Measurement<U>, locale: Locale? = nil) -> Measurement<U> {
+        convertedToLocaleValue(measurement, locale: locale ?? lookupLocale, usage: defaultUsage as? MeasurementFormatUnitUsage<U>)
+    }
+
+    public func convertedToLocaleValue<U: Dimension>(_ measurement: Measurement<U>, usage: MeasurementFormatUnitUsage<U>?) -> Measurement<U> {
+        convertedToLocaleValue(measurement, locale: lookupLocale, usage: usage)
+    }
+
     /// Convert a Measurement<U> to the locale-preferred Unit.
     /// If the conversion can't be determined, returns the original measurement.
     /// Usage might not be available for every predefined Unit, check the Apple documentation for MeasurementFormatUnitUsage
-    public func convertedToLocaleValue<U: Dimension>(_ measurement: Measurement<U>, locale: Locale = .current, usage: MeasurementFormatUnitUsage<U>? = nil) -> Measurement<U> {
+    public func convertedToLocaleValue<U: Dimension>(_ measurement: Measurement<U>, locale: Locale, usage: MeasurementFormatUnitUsage<U>?) -> Measurement<U> {
         let targetUnit = usage == nil ? getUnit(for: U.self as Dimension.Type, locale: locale) : getUnit(for: U.self as Dimension.Type, locale: locale, usage: usage!)
         if let typed = targetUnit as? U {
             return measurement.converted(to: typed)
